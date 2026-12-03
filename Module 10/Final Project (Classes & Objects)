@@ -1,0 +1,171 @@
+using System;
+using System.Collections.Generic;
+
+namespace ContractorSubcontractorFinalProject
+{
+    public class Contractor
+    {
+        public string Name { get; set; }
+        public int ContractorNumber { get; set; }
+        public DateTime StartDate { get; set; }
+
+        public Contractor()
+        {
+            Name = string.Empty;
+            ContractorNumber = 0;
+            StartDate = DateTime.Today;
+        }
+
+        public Contractor(string name, int contractorNumber, DateTime startDate)
+        {
+            Name = name;
+            ContractorNumber = contractorNumber;
+            StartDate = startDate;
+        }
+    }
+
+    public class Subcontractor : Contractor
+    {
+        // Shift 1 = day shift; Shift 2 = night shift.
+        public int Shift { get; private set; }
+        public double HourlyPayRate { get; private set; }
+
+        public Subcontractor(string name, int contractorNumber, DateTime startDate,
+                             int shift, double hourlyPayRate)
+            : base(name, contractorNumber, startDate)
+        {
+            SetShift(shift);
+            SetHourlyPayRate(hourlyPayRate);
+        }
+
+        public void SetShift(int shift)
+        {
+            if (shift != 1 && shift != 2)
+                throw new ArgumentOutOfRangeException(nameof(shift),
+                    "Shift must be 1 (day) or 2 (night).");
+            Shift = shift;
+        }
+
+        public void SetHourlyPayRate(double hourlyPayRate)
+        {
+            if (hourlyPayRate < 0)
+                throw new ArgumentOutOfRangeException(nameof(hourlyPayRate),
+                    "Hourly pay rate cannot be negative.");
+            HourlyPayRate = hourlyPayRate;
+        }
+
+        // Returns the adjusted hourly rate as a float.
+        // Night shift receives a 3% differential.
+        public float CalculatePay()
+        {
+            double adjustedRate = Shift == 2
+                ? HourlyPayRate * 1.03
+                : HourlyPayRate;
+            return (float)adjustedRate;
+        }
+
+        public string GetShiftName() => Shift == 1 ? "Day" : "Night";
+    }
+
+    internal class Program
+    {
+        private static void Main()
+        {
+            List<Subcontractor> subcontractors = new List<Subcontractor>();
+            Console.WriteLine("CONTRACTOR / SUBCONTRACTOR PAY PROGRAM");
+            Console.WriteLine("--------------------------------------");
+
+            bool addAnother = true;
+            while (addAnother)
+            {
+                Console.WriteLine();
+                string name = ReadNonEmptyString("Enter subcontractor name: ");
+                int number = ReadInt("Enter contractor number: ", 1, int.MaxValue);
+                DateTime startDate = ReadDate("Enter start date (MM/DD/YYYY): ");
+                int shift = ReadInt("Enter shift (1 = Day, 2 = Night): ", 1, 2);
+                double hourlyRate = ReadDouble("Enter hourly pay rate: ", 0);
+
+                subcontractors.Add(new Subcontractor(
+                    name, number, startDate, shift, hourlyRate));
+
+                Console.WriteLine("\nSubcontractor added successfully.");
+                Console.Write("Would you like to add another subcontractor? (Y/N): ");
+                string response = Console.ReadLine() ?? string.Empty;
+                addAnother = response.Trim().Equals("Y",
+                    StringComparison.OrdinalIgnoreCase);
+            }
+
+            DisplaySubcontractors(subcontractors);
+            Console.WriteLine("\nPress any key to exit.");
+            Console.ReadKey();
+        }
+
+        private static void DisplaySubcontractors(List<Subcontractor> subcontractors)
+        {
+            Console.WriteLine("\nSUBCONTRACTOR SUMMARY");
+            Console.WriteLine("---------------------");
+
+            if (subcontractors.Count == 0)
+            {
+                Console.WriteLine("No subcontractors were entered.");
+                return;
+            }
+
+            foreach (Subcontractor person in subcontractors)
+            {
+                Console.WriteLine($"Name: {person.Name}");
+                Console.WriteLine($"Contractor number: {person.ContractorNumber}");
+                Console.WriteLine($"Start date: {person.StartDate:MM/dd/yyyy}");
+                Console.WriteLine($"Shift: {person.Shift} ({person.GetShiftName()})");
+                Console.WriteLine($"Base hourly rate: {person.HourlyPayRate:C}");
+                Console.WriteLine($"Hourly rate with shift differential: {person.CalculatePay():C}\n");
+            }
+        }
+
+        private static string ReadNonEmptyString(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string value = Console.ReadLine() ?? string.Empty;
+                if (!string.IsNullOrWhiteSpace(value))
+                    return value.Trim();
+                Console.WriteLine("Please enter a value.");
+            }
+        }
+
+        private static int ReadInt(string prompt, int minimum, int maximum)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (int.TryParse(Console.ReadLine(), out int value) &&
+                    value >= minimum && value <= maximum)
+                    return value;
+                Console.WriteLine($"Please enter a whole number from {minimum} to {maximum}.");
+            }
+        }
+
+        private static double ReadDouble(string prompt, double minimum)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (double.TryParse(Console.ReadLine(), out double value) && value >= minimum)
+                    return value;
+                Console.WriteLine($"Please enter a number greater than or equal to {minimum}.");
+            }
+        }
+
+        private static DateTime ReadDate(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (DateTime.TryParse(Console.ReadLine(), out DateTime value))
+                    return value;
+                Console.WriteLine("Please enter a valid date.");
+            }
+        }
+    }
+}
